@@ -296,7 +296,7 @@ createEventsTable()
     console.log("Usuaris barrejats:", shuffledUsers.map(u => u.username));
   
     for(let i=0; i < shuffledUsers.length - 1; i++) {
-        console.log("Aparellant:", shuffledUsers[i].username, "->", shuffledUsers[i + 1].username);
+        //console.log("Aparellant:", shuffledUsers[i].username, "->", shuffledUsers[i + 1].username);
       console.log(await insertEventPairing(shuffledUsers[i], shuffledUsers[i + 1], event));
     }
     console.log(await insertEventPairing(shuffledUsers[shuffledUsers.length - 1], shuffledUsers[0], event));
