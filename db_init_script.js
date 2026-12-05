@@ -2,7 +2,7 @@ const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcrypt');
 const arrayUtils = require('./src/utils/arrayUtils');
 const saltRounds = 10;
-let db = new sqlite3.Database('./2025.db', (err) => {
+let db = new sqlite3.Database('./2026.db', (err) => {
     if (err) {
         console.error(err.message);
     }
