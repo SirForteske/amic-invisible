@@ -2,6 +2,10 @@ body {
   background-color: #032c42;  
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .content {
   display:flex;
   flex-direction: column;
@@ -62,4 +66,220 @@ body {
 
 .pairing-info b {
   color: #de0000;
+}
+
+/* Missatges d'estat */
+.message {
+  width: 100%;
+  max-width: 1100px;
+  box-sizing: border-box;
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 1em;
+  color: #032c42;
+  background-color: #e8f4fd;
+  border-left: 5px solid #1f7bb5;
+}
+
+.message.success {
+  background-color: #e6f7ea;
+  border-left-color: #1f8a3b;
+}
+
+.message.warning {
+  background-color: #fff6e0;
+  border-left-color: #b57d1f;
+}
+
+.message.error {
+  background-color: #fdeaea;
+  border-left-color: #b51f1f;
+}
+
+/* Zona d'usuari */
+.user-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Panell d'administració */
+.admin-area {
+  width: 100%;
+  max-width: 1100px;
+  box-sizing: border-box;
+  padding: 0 16px 60px;
+}
+
+.admin-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-subtitle {
+  color: #cfe3ee;
+  margin-top: -8px;
+}
+
+.admin-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+
+.stat {
+  background-color: #0b4666;
+  color: #fcfbe7;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.95em;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.admin-actions button,
+.resend-btn,
+.reveal-btn,
+.secondary {
+  height: 42px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 5px;
+  background-color: #ffffff;
+  color: #032c42;
+  font-size: 1em;
+  cursor: pointer;
+}
+
+.admin-actions button:hover,
+.resend-btn:hover,
+.reveal-btn:hover,
+.secondary:hover {
+  background-color: #dbeaf3;
+}
+
+button.secondary {
+  background-color: #0b4666;
+  color: #fcfbe7;
+  border: 1px solid #cfe3ee;
+}
+
+button.danger {
+  background-color: #de0000;
+  color: #ffffff;
+}
+
+button.danger:hover {
+  background-color: #b30000;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  background-color: #ffffff;
+  border-radius: 8px;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #032c42;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid #dbe7ee;
+}
+
+.admin-table th {
+  background-color: #eaf3f8;
+  font-size: 0.9em;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.admin-table tr:last-child td {
+  border-bottom: none;
+}
+
+.email-input {
+  width: 100%;
+  min-width: 220px;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid #b9cdd9;
+  border-radius: 4px;
+  font-size: 0.95em;
+}
+
+.email-state {
+  font-size: 0.9em;
+}
+
+.email-state.sent {
+  color: #1f8a3b;
+  font-weight: bold;
+}
+
+.email-state.error {
+  color: #b51f1f;
+  font-weight: bold;
+}
+
+.email-state.pending {
+  color: #8a6a1f;
+}
+
+.resend-btn {
+  height: 36px;
+  padding: 0 12px;
+  background-color: #eaf3f8;
+  font-size: 0.9em;
+}
+
+.target-text {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: bold;
+  color: #032c42;
+}
+
+.reveal-btn {
+  height: 32px;
+  padding: 0 12px;
+  background-color: #eaf3f8;
+  font-size: 0.85em;
+}
+
+@media (max-width: 700px) {
+  .title {
+    font-size: 2.6em;
+  }
+
+  .login-form {
+    width: 90%;
+  }
+
+  .admin-header {
+    flex-direction: column;
+  }
 }

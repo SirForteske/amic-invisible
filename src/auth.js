@@ -1,5 +1,7 @@
 const jwt = require('jsonwebtoken');
 
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'agimenez';
+
 // Middleware per a verificar el token JWT
 const verifyJWT = (request, reply, done) => {
   const token = request.headers['authorization']?.split(' ')[1];
@@ -14,7 +16,17 @@ const verifyJWT = (request, reply, done) => {
     }
 
     // Token vàlid
-    request.user = decoded; // Opcional: Afegeix les dades de l'usuari a la petició
+    request.user = decoded;
     done();
   });
 };
+
+// Només l'usuari administrador pot executar accions de gestió.
+const verifyAdmin = (request, reply, done) => {
+  if (!request.user || request.user.username !== ADMIN_USERNAME) {
+    return reply.status(403).send({ error: "No tens permisos d'administrador." });
+  }
+  done();
+};
+
+module.exports = { verifyJWT, verifyAdmin, ADMIN_USERNAME };

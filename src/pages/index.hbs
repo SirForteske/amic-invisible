@@ -1,20 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ca">
   <head>
-    
-    <!-- 
-      This is the main Handlebars template for the site 
-      - When the user visits the homepage or submits a color the app calls the endpoints in server.js
-      - The server script passes data in here and the Handlebars code builds it into the HTML page
-    -->
-    
     <meta charset="utf-8" />
     <link rel="icon" href="https://glitch.com/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <title>{{seo.title}}</title>
-    
-    <!-- Meta tags for SEO and social sharing -->
+
     <link rel="canonical" href="{{seo.url}}">
     <meta name="description" content="{{seo.description}}">
     <meta property="og:title" content="{{seo.title}}">
@@ -24,83 +16,475 @@
     <meta property="og:image" content="{{seo.image}}">
     <meta name="twitter:card" content="summary">
 
-    <!-- Import the webpage's stylesheet -->
-    <link rel="stylesheet" href="/style.css" /> 
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
     <div class="wrapper">
       <div class="content" role="main">
         <h1 class="title">Amic Invisible</h1>
-        
-        <!-- Add text indicating that we've changed color OR had an error -->
-        {{#if color}}
-          <p class="color-info">
-            Now available in <b>{{color}}</b>!
-          </p>
-        {{/if}}  
-        
-        {{#if colorError}}
-          <p class="color-info">
-            
-            <!-- The server script passes colorError if the user submission can't be matched -->
-            Hmm. Couldn't find <b>"{{colorError}}"</b>. 
-            <a href="?randomize=go">Try a random color?</a>
-          </p>
-        {{/if}}
-        
-        <div id="loginArea" class="login-area">          
+
+        <div id="message" class="message" hidden></div>
+
+        <div id="loginArea" class="login-area">
           <div id="content" class="login-form">
-            <form method="post" action="/login">
+            <form id="loginForm" method="post" action="/login">
               <div>
                 <input id="username" name="username" required="required" type="text" placeholder="Nom d'usuari">
               </div>
               <div>
                 <input id="userpass" name="userpass" required="required" type="password" placeholder="Contrassenya">
               </div>
-              <button id="loginBtn" type="button">Entrar</button>
+              <button id="loginBtn" type="submit">Entrar</button>
             </form>
           </div>
-          <img class="logo" src="https://cdn.glitch.global/8973e475-94ec-40d1-a66d-1842342588c3/OIG.jpeg?v=1701716555400" alt="Node logo" />
-        </div>        
+          <img class="logo" src="https://cdn.glitch.global/8973e475-94ec-40d1-a66d-1842342588c3/OIG.jpeg?v=1701716555400" alt="Amic invisible" />
+        </div>
+
+        <div id="userArea" class="user-area" hidden>
+          <h2 class="pairing-info" id="greeting"></h2>
+          <p class="pairing-info" id="pairingText"></p>
+          <button id="logoutBtn" class="secondary" type="button">Sortir</button>
+        </div>
+
+        <div id="adminArea" class="admin-area" hidden>
+          <div class="admin-header">
+            <div>
+              <h2 class="pairing-info">Panell d'administració</h2>
+              <p class="admin-subtitle" id="adminSubtitle"></p>
+            </div>
+            <button id="logoutAdminBtn" class="secondary" type="button">Sortir</button>
+          </div>
+
+          <div class="admin-stats" id="adminStats"></div>
+
+          <div class="admin-actions">
+            <button id="saveEmailsBtn" type="button">Desar correus</button>
+            <button id="sendPendingBtn" type="button">Enviar pendents</button>
+            <button id="resendAllBtn" class="secondary" type="button">Reenviar a tots</button>
+            <button id="pairBtn" class="danger" type="button">Re-aparellar</button>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Participant</th>
+                  <th>Correu electrònic</th>
+                  <th>Amic invisible</th>
+                  <th>Estat del correu</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="participantsBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
-    <!-- The footer holds our remix button — you can use it for structure or cut it out ✂ -->
-    <footer class="footer">
-    </footer>
-    <script type="text/javascript">
-      document.getElementById('loginBtn').addEventListener('click', function() {
-        var username = document.getElementById('username').value;
-        var userpass = document.getElementById('userpass').value;
 
-        fetch('/login', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ username: username, userpass: userpass }),
-        })
-        .then(response => {
-          if (!response.ok) {
-            return response.json().then(data => {
-              throw new Error(data.error || 'Login fallit');
-            });
+    <footer class="footer"></footer>
+
+    <script type="text/javascript">
+      const EVENT_STORAGE_KEY = 'amicInvisibleSession';
+      const state = { session: null, status: null };
+
+      const escapeHtml = (value) =>
+        String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      const loadSession = () => {
+        try {
+          const raw = sessionStorage.getItem(EVENT_STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null;
+        }
+      };
+
+      const saveSession = (session) => {
+        state.session = session;
+        if (session) {
+          sessionStorage.setItem(EVENT_STORAGE_KEY, JSON.stringify(session));
+        } else {
+          sessionStorage.removeItem(EVENT_STORAGE_KEY);
+        }
+      };
+
+      const showMessage = (text, type) => {
+        const el = document.getElementById('message');
+        el.textContent = text;
+        el.className = 'message ' + (type || 'info');
+        el.hidden = false;
+      };
+
+      const clearMessage = () => {
+        const el = document.getElementById('message');
+        el.hidden = true;
+        el.textContent = '';
+      };
+
+      const api = async (url, options = {}) => {
+        const headers = Object.assign(
+          { 'Content-Type': 'application/json' },
+          options.headers || {}
+        );
+        if (state.session?.token) {
+          headers.Authorization = 'Bearer ' + state.session.token;
+        }
+
+        const response = await fetch(url, Object.assign({}, options, { headers }));
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (err) {
+          data = null;
+        }
+
+        if (response.status === 401 || response.status === 403) {
+          saveSession(null);
+          renderLogin();
+          throw new Error(data?.error || 'La sessió ha caducat. Torna a entrar.');
+        }
+
+        if (!response.ok) {
+          throw new Error(data?.error || 'Hi ha hagut un error.');
+        }
+
+        return data;
+      };
+
+      const renderLogin = () => {
+        document.getElementById('loginArea').hidden = false;
+        document.getElementById('userArea').hidden = true;
+        document.getElementById('adminArea').hidden = true;
+      };
+
+      const renderUser = () => {
+        const session = state.session;
+        document.getElementById('loginArea').hidden = true;
+        document.getElementById('adminArea').hidden = true;
+        document.getElementById('userArea').hidden = false;
+
+        document.getElementById('greeting').textContent = `Hola, ${session.user.full_name}!`;
+
+        if (session.targetUser) {
+          document.getElementById('pairingText').innerHTML =
+            `Has de fer un regal a en/na <b>${escapeHtml(session.targetUser.full_name)}</b>`;
+        } else {
+          document.getElementById('pairingText').textContent =
+            "Encara no hi ha cap aparellament assignat. Torna-ho a provar més tard.";
+        }
+      };
+
+      const formatDate = (millis) => {
+        if (!millis) return '';
+        return new Date(millis).toLocaleString('ca-ES');
+      };
+
+      const renderStatus = () => {
+        const data = state.status;
+        if (!data) return;
+
+        document.getElementById('adminSubtitle').textContent =
+          data.event
+            ? `${data.event.name} · ${data.participants.length} participants`
+            : `${data.participants.length} participants`;
+
+        document.getElementById('adminStats').innerHTML = `
+          <span class="stat">Aparellats: <b>${data.pairingCount}</b></span>
+          <span class="stat">Enviats: <b>${data.sentCount}</b></span>
+          <span class="stat">Pendents: <b>${data.pendingCount}</b></span>
+          <span class="stat">Sense correu: <b>${data.missingEmails}</b></span>
+        `;
+
+        const rows = data.participants.map((participant) => {
+          const log = participant.emailLog;
+          let emailState = 'Pendent';
+          let emailClass = 'pending';
+
+          if (log?.status === 'sent') {
+            emailState = `Enviat el ${formatDate(log.sent_at)} (${log.attempts} ${log.attempts === 1 ? 'intent' : 'intents'})`;
+            emailClass = 'sent';
+          } else if (log?.status === 'error') {
+            emailState = `Error: ${log.error || 'desconegut'}`;
+            emailClass = 'error';
           }
-          return response.json();
-        })
-        .then(data => {
-          if (data.success) {
-            const contentElement = document.getElementById('content');
-            contentElement.innerHTML = `<h1 class="pairing-info">Hola, ${data.user.full_name}!<br/>Has de fer un regal a en/na <b>${data.targetUser.full_name}</b></h1>`;
-          } else {
-            alert('Login fallit: ' + data.error);
-          }
-        })
-        .catch(error => {
-          console.error('Error:', error);
+
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(participant.full_name)}</strong><br>
+                <small>${escapeHtml(participant.username)}</small>
+              </td>
+              <td>
+                <input
+                  class="email-input"
+                  data-id="${participant.id}"
+                  type="email"
+                  placeholder="correu@exemple.com"
+                  value="${escapeHtml(participant.email || '')}"
+                >
+              </td>
+              <td>
+                ${
+                  participant.target
+                    ? `<span class="target-text" hidden>${escapeHtml(participant.target.full_name)}</span>
+                       <button class="reveal-btn" data-id="${participant.id}" type="button">Mostrar</button>`
+                    : '—'
+                }
+              </td>
+              <td><span class="email-state ${emailClass}">${escapeHtml(emailState)}</span></td>
+              <td>
+                <button class="resend-btn" data-id="${participant.id}" type="button" ${
+                  participant.email && participant.target ? '' : 'disabled'
+                }>Reenviar</button>
+              </td>
+            </tr>
+          `;
         });
 
-      });
-    </script>
+        document.getElementById('participantsBody').innerHTML = rows.join('');
 
+        if (data.missingEmails > 0) {
+          showMessage(`Hi ha ${data.missingEmails} participants sense correu. Omple'ls i desa abans d'enviar.`, 'warning');
+        }
+      };
+
+      const loadAdminStatus = async () => {
+        state.status = await api('/admin/status');
+        renderStatus();
+      };
+
+      const renderAdmin = async () => {
+        document.getElementById('loginArea').hidden = true;
+        document.getElementById('userArea').hidden = true;
+        document.getElementById('adminArea').hidden = false;
+        try {
+          await loadAdminStatus();
+        } catch (err) {
+          showMessage(err.message, 'error');
+        }
+      };
+
+      const renderSession = () => {
+        if (!state.session) {
+          renderLogin();
+          return;
+        }
+        if (state.session.isAdmin) {
+          renderAdmin();
+        } else {
+          renderUser();
+        }
+      };
+
+      document.getElementById('loginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearMessage();
+
+        const username = document.getElementById('username').value;
+        const userpass = document.getElementById('userpass').value;
+
+        try {
+          const data = await api('/login', {
+            method: 'POST',
+            body: JSON.stringify({ username, userpass }),
+          });
+
+          if (!data.success) {
+            throw new Error(data.error || 'Login fallit');
+          }
+
+          saveSession({
+            token: data.token,
+            user: data.user,
+            targetUser: data.targetUser,
+            isAdmin: data.isAdmin,
+          });
+          renderSession();
+        } catch (err) {
+          showMessage(err.message, 'error');
+        }
+      });
+
+      const logout = () => {
+        saveSession(null);
+        clearMessage();
+        renderLogin();
+      };
+
+      document.getElementById('logoutBtn').addEventListener('click', logout);
+      document.getElementById('logoutAdminBtn').addEventListener('click', logout);
+
+      document.getElementById('saveEmailsBtn').addEventListener('click', async () => {
+        clearMessage();
+        const inputs = Array.from(document.querySelectorAll('.email-input'));
+        const emails = inputs.map((input) => ({ id: Number(input.dataset.id), email: input.value.trim() }));
+
+        try {
+          const data = await api('/admin/emails', {
+            method: 'POST',
+            body: JSON.stringify({ emails }),
+          });
+
+          if (data.errors && data.errors.length > 0) {
+            showMessage(
+              `S'han desat ${data.saved} correus, però n'hi ha ${data.errors.length} amb errors: ` +
+                data.errors.map((e) => e.error).join(' '),
+              'warning'
+            );
+          } else {
+            showMessage(`S'han desat ${data.saved} correus correctament.`, 'success');
+          }
+
+          await loadAdminStatus();
+        } catch (err) {
+          showMessage(err.message, 'error');
+        }
+      });
+
+      document.getElementById('sendPendingBtn').addEventListener('click', async () => {
+        clearMessage();
+        const pending = state.status?.pendingCount ?? 0;
+
+        if (pending === 0) {
+          showMessage('No hi ha cap correu pendent d\'enviar.', 'info');
+          return;
+        }
+
+        if (!confirm(`S'enviaran correus a ${pending} participants pendents. Continuar?`)) {
+          return;
+        }
+
+        try {
+          const data = await api('/admin/notify', { method: 'POST', body: JSON.stringify({}) });
+          const s = data.summary;
+          showMessage(
+            `Enviats: ${s.sent}. Errors: ${s.failed}. Omesos: ${s.skipped}.`,
+            s.failed > 0 ? 'warning' : 'success'
+          );
+          if (s.failed > 0) {
+            console.warn('Errors d\'enviament:', data.results.filter((r) => r.status === 'error'));
+          }
+          await loadAdminStatus();
+        } catch (err) {
+          showMessage(err.message, 'error');
+        }
+      });
+
+      document.getElementById('resendAllBtn').addEventListener('click', async () => {
+        clearMessage();
+        const total = state.status?.participants.length ?? 0;
+
+        if (!confirm(`Reenviaràs el correu a TOTS els ${total} participants, inclosos els que ja l'han rebut. Continuar?`)) {
+          return;
+        }
+        if (!confirm('Segur que vols reenviar a tots? Aquesta acció no es pot desfer.')) {
+          return;
+        }
+
+        try {
+          const data = await api('/admin/notify', {
+            method: 'POST',
+            body: JSON.stringify({ resendAll: true }),
+          });
+          const s = data.summary;
+          showMessage(
+            `Reenviats: ${s.sent}. Errors: ${s.failed}. Omesos: ${s.skipped}.`,
+            s.failed > 0 ? 'warning' : 'success'
+          );
+          await loadAdminStatus();
+        } catch (err) {
+          showMessage(err.message, 'error');
+        }
+      });
+
+      document.getElementById('pairBtn').addEventListener('click', async () => {
+        clearMessage();
+        const sent = state.status?.sentCount ?? 0;
+
+        if (!confirm('Això esborrarà els aparellaments actuals i en generarà de nous. Continuar?')) {
+          return;
+        }
+        if (sent > 0) {
+          const ok = confirm(
+            `Ja s'han enviat ${sent} correus amb els aparellaments actuals. Si continues, aquests correus quedaran desactualitzats. Segur que vols re-aparellar?`
+          );
+          if (!ok) return;
+        }
+
+        try {
+          const data = await api('/admin/pair', { method: 'POST', body: JSON.stringify({}) });
+          showMessage(`Nous aparellaments creats: ${data.pairingCount}.`, 'success');
+          await loadAdminStatus();
+        } catch (err) {
+          showMessage(err.message, 'error');
+        }
+      });
+
+      document.getElementById('participantsBody').addEventListener('click', (event) => {
+        const button = event.target.closest('.reveal-btn');
+        if (!button) return;
+
+        const row = button.closest('tr');
+        const target = row.querySelector('.target-text');
+        if (!target) return;
+
+        const wasHidden = target.hidden;
+
+        // Amaguem tots els altres perquè només es vegi el d'aquesta fila.
+        document.querySelectorAll('.target-text').forEach((el) => {
+          el.hidden = true;
+        });
+        document.querySelectorAll('.reveal-btn').forEach((btn) => {
+          btn.textContent = 'Mostrar';
+        });
+
+        if (wasHidden) {
+          target.hidden = false;
+          button.textContent = 'Amagar';
+        }
+      });
+
+      document.getElementById('participantsBody').addEventListener('click', async (event) => {
+        const button = event.target.closest('.resend-btn');
+        if (!button) return;
+
+        const userId = Number(button.dataset.id);
+        const row = state.status?.participants.find((p) => p.id === userId);
+        if (!row) return;
+
+        if (!confirm(`Reenviar el correu a ${row.full_name} (${row.email})?`)) {
+          return;
+        }
+
+        clearMessage();
+        button.disabled = true;
+        try {
+          const data = await api('/admin/notify', {
+            method: 'POST',
+            body: JSON.stringify({ userId }),
+          });
+          const result = data.results[0];
+          showMessage(
+            result.status === 'sent'
+              ? `Correu reenviat a ${row.full_name}.`
+              : `No s'ha pogut enviar a ${row.full_name}: ${result.error}`,
+            result.status === 'sent' ? 'success' : 'error'
+          );
+          await loadAdminStatus();
+        } catch (err) {
+          showMessage(err.message, 'error');
+          button.disabled = false;
+        }
+      });
+
+      state.session = loadSession();
+      renderSession();
+    </script>
   </body>
 </html>
